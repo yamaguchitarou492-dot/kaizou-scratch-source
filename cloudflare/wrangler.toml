@@ -1,0 +1,17 @@
+name = "kaizou-scratch"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+# D1 (SQLite) — users / project metadata / font metadata
+[[d1_databases]]
+binding = "DB"
+database_name = "kaizou-db"
+database_id = "897a122f-9325-4ab6-8cd4-03a0eaf55368"
+
+# KV — binary blobs: sb3 bodies, thumbnails, font files
+[[kv_namespaces]]
+binding = "KV"
+id = "fff3f50e50904d788e1d04fe02cb676e"
+
+# SESSION_SECRET is set as a secret, not here:
+#   wrangler pages secret put SESSION_SECRET

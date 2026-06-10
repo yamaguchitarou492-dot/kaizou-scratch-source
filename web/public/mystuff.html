@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マイ作品 — Kaizou-Scratch</title>
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/site.js"></script>
+</head>
+<body>
+<script>document.addEventListener('DOMContentLoaded', () => kzRenderHeader('mystuff'));</script>
+
+<div class="kz-list-page">
+    <aside class="kz-side">
+        <h3>マイ作品</h3>
+        <a href="#all" data-filter="all" class="active">すべて (<span id="count-all">0</span>)</a>
+        <a href="#shared" data-filter="shared">共有された (<span id="count-shared">0</span>)</a>
+        <a href="#unshared" data-filter="unshared">未共有 (<span id="count-unshared">0</span>)</a>
+    </aside>
+
+    <main class="kz-list-main">
+        <div class="kz-list-header">
+            <h2 id="list-title">私の作品</h2>
+            <a href="/create" class="kz-btn">+ 新しいプロジェクト</a>
+        </div>
+        <div id="list-body"></div>
+    </main>
+</div>
+
+<script>
+let allProjects = [];
+
+async function loadMine() {
+    kzLoading.show('読み込み中…');
+    try {
+        const {projects} = await kzApi.get('/api/projects?scope=mine');
+        allProjects = projects;
+        document.getElementById('count-all').textContent = projects.length;
+        document.getElementById('count-shared').textContent = projects.filter(p => p.shared).length;
+        document.getElementById('count-unshared').textContent = projects.filter(p => !p.shared).length;
+        render('all');
+    } catch (err) {
+        if (err.message === 'auth required' || err.message === 'Unauthorized') {
+            location.href = '/login?next=' + encodeURIComponent('/mystuff');
+            return;
+        }
+        document.getElementById('list-body').innerHTML =
+            `<div class="kz-empty">読み込みエラー: ${escapeHtml(err.message)}</div>`;
+    } finally {
+        kzLoading.hide();
+    }
+}
+
+function render(filter) {
+    let list = allProjects;
+    if (filter === 'shared') list = list.filter(p => p.shared);
+    if (filter === 'unshared') list = list.filter(p => !p.shared);
+    const body = document.getElementById('list-body');
+    if (!list.length) {
+        body.innerHTML = '<div class="kz-empty">まだ作品がありません。<br>「+ 新しいプロジェクト」から作ってみよう！</div>';
+        return;
+    }
+    body.innerHTML = list.map(p => `
+        <div class="kz-list-row" data-id="${p.id}">
+            <a href="/projects/${p.id}" class="kz-thumb-sm" style="background-image:url('/api/projects/${p.id}/thumbnail');"></a>
+            <div class="kz-row-meta">
+                <h3><a href="/projects/${p.id}">${escapeHtml(p.title)}</a> ${p.shared ? '<span class="kz-tag kz-tag-shared">共有中</span>' : ''}</h3>
+                <p>最終更新: ${kzFormatDate(p.updatedAt)}</p>
+            </div>
+            <div class="kz-row-actions">
+                <a class="kz-btn" href="/create?id=${p.id}">エディタで開く</a>
+                <button class="kz-btn kz-btn-ghost" data-act="share">${p.shared ? '共有を解除' : '共有する'}</button>
+                <button class="kz-btn kz-btn-danger" data-act="delete">削除</button>
+            </div>
+        </div>
+    `).join('');
+    body.querySelectorAll('.kz-list-row').forEach(row => {
+        const id = row.dataset.id;
+        row.querySelector('[data-act="share"]').addEventListener('click', () => toggleShare(id));
+        row.querySelector('[data-act="delete"]').addEventListener('click', () => doDelete(id));
+    });
+}
+
+async function toggleShare(id) {
+    const p = allProjects.find(x => x.id === id);
+    if (!p) return;
+    kzLoading.show(p.shared ? '共有を解除中…' : '共有中…');
+    try {
+        const updated = await kzApi.json('PATCH', `/api/projects/${id}`, {shared: !p.shared});
+        const i = allProjects.findIndex(x => x.id === id);
+        allProjects[i] = Object.assign({}, p, updated);
+        document.getElementById('count-shared').textContent = allProjects.filter(p => p.shared).length;
+        document.getElementById('count-unshared').textContent = allProjects.filter(p => !p.shared).length;
+        const activeLink = document.querySelector('.kz-side a.active');
+        render(activeLink ? activeLink.dataset.filter : 'all');
+    } catch (err) {
+        alert('失敗: ' + err.message);
+    } finally {
+        kzLoading.hide();
+    }
+}
+
+async function doDelete(id) {
+    const p = allProjects.find(x => x.id === id);
+    if (!p) return;
+    if (!confirm(`「${p.title}」を削除しますか？この操作は取り消せません。`)) return;
+    kzLoading.show('削除中…');
+    try {
+        await kzApi.json('DELETE', `/api/projects/${id}`);
+        allProjects = allProjects.filter(x => x.id !== id);
+        document.getElementById('count-all').textContent = allProjects.length;
+        document.getElementById('count-shared').textContent = allProjects.filter(p => p.shared).length;
+        document.getElementById('count-unshared').textContent = allProjects.filter(p => !p.shared).length;
+        const activeLink = document.querySelector('.kz-side a.active');
+        render(activeLink ? activeLink.dataset.filter : 'all');
+    } catch (err) {
+        alert('失敗: ' + err.message);
+    } finally {
+        kzLoading.hide();
+    }
+}
+
+document.querySelectorAll('.kz-side a').forEach(a => {
+    a.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.kz-side a').forEach(x => x.classList.remove('active'));
+        a.classList.add('active');
+        render(a.dataset.filter);
+    });
+});
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => (
+        {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+}
+
+loadMine();
+</script>
+</body>
+</html>

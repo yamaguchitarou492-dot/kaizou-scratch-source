@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaizou-Scratch 埋め込み</title>
+<style>html,body{margin:0;padding:0;height:100%;background:transparent;overflow:hidden;}</style>
+</head>
+<body>
+<script>
+// Served at /projects/<id>/embed. Redirect this (inside whatever iframe embeds us)
+// straight to the player, pointed at the project's SB3 and in clean embed mode.
+(function () {
+    'use strict';
+    var parts = location.pathname.split('/').filter(Boolean); // ['projects', '<id>', 'embed']
+    var pid = parts[1] || '';
+    if (!pid) { document.body.textContent = 'プロジェクトが見つかりません'; return; }
+    var sb3 = '/api/projects/' + encodeURIComponent(pid) + '/sb3';
+    location.replace('/editor/player.html?embed=1#' + encodeURIComponent(sb3));
+})();
+</script>
+</body>
+</html>

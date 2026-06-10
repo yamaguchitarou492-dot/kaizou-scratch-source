@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見る — Kaizou-Scratch</title>
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/site.js"></script>
+</head>
+<body>
+<script>document.addEventListener('DOMContentLoaded', () => kzRenderHeader('explore'));</script>
+
+<div style="background:var(--green);color:white;padding:40px 24px;text-align:center;">
+    <h1 style="margin:0;font-size:32px">見る</h1>
+</div>
+
+<div class="kz-container">
+    <div class="kz-card">
+        <h2 style="margin-top:0;color:var(--purple)">共有されたプロジェクト</h2>
+        <div id="grid" class="kz-grid"></div>
+    </div>
+</div>
+
+<script>
+async function loadShared() {
+    kzLoading.show('プロジェクトを読み込み中…');
+    try {
+        const {projects} = await kzApi.get('/api/projects?scope=shared');
+        const grid = document.getElementById('grid');
+        if (!projects.length) {
+            grid.outerHTML = '<div class="kz-empty">まだ共有されたプロジェクトはありません。<br>マイ作品から作品を共有してね！</div>';
+            return;
+        }
+        grid.innerHTML = projects.map(p => `
+            <a class="kz-project-card" href="/projects/${p.id}">
+                <div class="kz-thumb" style="background-image:url('/api/projects/${p.id}/thumbnail');"></div>
+                <div class="kz-meta">
+                    <div class="kz-title">${escapeHtml(p.title)}</div>
+                    <div class="kz-owner">${escapeHtml(p.owner)}</div>
+                </div>
+            </a>
+        `).join('');
+    } catch (err) {
+        document.getElementById('grid').outerHTML =
+            `<div class="kz-empty">読み込みエラー: ${escapeHtml(err.message)}</div>`;
+    } finally {
+        kzLoading.hide();
+    }
+}
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => (
+        {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+}
+loadShared();
+</script>
+</body>
+</html>

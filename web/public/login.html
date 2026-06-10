@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログイン — Kaizou-Scratch</title>
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/site.js"></script>
+</head>
+<body>
+<script>document.addEventListener('DOMContentLoaded', () => kzRenderHeader());</script>
+
+<form class="kz-form" id="login-form">
+    <h1>ログイン</h1>
+    <label for="username">ユーザー名</label>
+    <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="24">
+    <label for="password">パスワード</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required minlength="4">
+    <div class="kz-error" id="error"></div>
+    <button type="submit" id="submit">ログイン</button>
+    <div class="kz-alt">アカウントがない？ <a href="/register">登録</a></div>
+</form>
+
+<script>
+const form = document.getElementById('login-form');
+const errBox = document.getElementById('error');
+const btn = document.getElementById('submit');
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errBox.classList.remove('show');
+    btn.disabled = true;
+    kzLoading.show('ログイン中…');
+    try {
+        const username = form.username.value.trim();
+        const password = form.password.value;
+        await kzApi.json('POST', '/api/auth/login', {username, password});
+        const next = new URLSearchParams(location.search).get('next') || '/';
+        location.href = next;
+    } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.add('show');
+        btn.disabled = false;
+        kzLoading.hide();
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "kaizou-scratch-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web frontend + API for Kaizou-Scratch (accounts, project save, browse, share)",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "node server.js",
+    "build-editor": "cd scratch-gui && npm run build",
+    "sample-sb3": "node scripts/build-sample-sb3.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.8.1",
+    "cookie-parser": "^1.4.6",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0"
+  }
+}

@@ -1,0 +1,24 @@
+# ===== 依存（再生成可能・巨大）=====
+node_modules/
+**/node_modules/
+
+# ===== 🚨 ユーザーデータ・秘密情報（絶対に公開しない）=====
+data/
+**/.session-secret
+*.secret
+.env
+.env.*
+
+# ===== ビルド成果物（公開用リポジトリ側にある）=====
+scratch-gui/build/
+**/dist/
+**/.cache/
+
+# ===== 上流clone（TurboWarpから入手可・自作ソースではない）=====
+tw-scratch-vm/
+
+# ===== ログ / OSゴミ =====
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

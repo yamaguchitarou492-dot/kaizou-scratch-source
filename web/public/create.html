@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エディタへ移動中… — Kaizou-Scratch</title>
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/site.js"></script>
+</head>
+<body>
+<script>
+// Login is OPTIONAL — unauthenticated users get the editor with local SB3
+// save/load only (File menu → コンピューターから読み込む / コンピューターに保存する).
+// Saving to Kaizou cloud and Sharing both require login (handled in the bridge).
+document.addEventListener('DOMContentLoaded', () => {
+    kzLoading.show('エディタを準備中…');
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    if (id) {
+        location.replace(`/editor/index.html?kaizou_project=${encodeURIComponent(id)}`);
+    } else {
+        location.replace(`/editor/index.html`);
+    }
+});
+</script>
+<noscript>
+    <p style="text-align:center;padding:80px">JavaScriptを有効にしてください。<a href="/editor/index.html">直接エディタを開く</a></p>
+</noscript>
+</body>
+</html>

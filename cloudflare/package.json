@@ -1,0 +1,9 @@
+{
+  "name": "kaizou-cf",
+  "private": true,
+  "description": "Kaizou-Scratch backend on Cloudflare Pages Functions (D1 + KV)",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public"
+  }
+}

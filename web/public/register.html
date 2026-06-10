@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登録 — Kaizou-Scratch</title>
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/site.js"></script>
+</head>
+<body>
+<script>document.addEventListener('DOMContentLoaded', () => kzRenderHeader());</script>
+
+<form class="kz-form" id="register-form">
+    <h1>新しいアカウント</h1>
+    <label for="username">ユーザー名 <span style="color:var(--text-soft);font-weight:400">(2〜24 文字 / 半角英数 _ -)</span></label>
+    <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="24" pattern="[a-zA-Z0-9_-]+">
+    <label for="password">パスワード <span style="color:var(--text-soft);font-weight:400">(4 文字以上)</span></label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="4">
+    <div class="kz-error" id="error"></div>
+    <button type="submit" id="submit">登録してログイン</button>
+    <div class="kz-alt">もう持ってる？ <a href="/login">ログイン</a></div>
+</form>
+
+<script>
+const form = document.getElementById('register-form');
+const errBox = document.getElementById('error');
+const btn = document.getElementById('submit');
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errBox.classList.remove('show');
+    btn.disabled = true;
+    kzLoading.show('アカウントを作成中…');
+    try {
+        const username = form.username.value.trim();
+        const password = form.password.value;
+        await kzApi.json('POST', '/api/auth/register', {username, password});
+        const next = new URLSearchParams(location.search).get('next') || '/';
+        location.href = next;
+    } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.add('show');
+        btn.disabled = false;
+        kzLoading.hide();
+    }
+});
+</script>
+</body>
+</html>
