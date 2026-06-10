@@ -2,7 +2,45 @@
 
 > このファイルは「次回チャットで続きをやる」ための記録です。チャット履歴が無くても、これを読めば現状と再開手順がわかります。
 
-最終更新: 2026-06-10
+最終更新: 2026-06-10（**本番を Cloudflare Pages に全面移行**＋埋め込み修正）
+
+---
+
+## 0. 【最新・最重要】本番は Cloudflare Pages に移行済み（2026-06-10）
+
+> 以前は「自宅PCで `node server.js` + `cloudflared tunnel`」で公開していたが、**本番は Cloudflare Pages に全面移行**した（**無料・カード不要・PC不要・24時間稼働**）。`server.js` はローカル開発用として残置。
+
+- **公開URL**: https://kaizou-scratch.pages.dev
+- **デプロイ用フォルダ**: `C:\Users\enu33\Desktop\kaizou-cf`（メイン本体とは別フォルダ）
+  - デプロイ: `cd C:\Users\enu33\Desktop\kaizou-cf` → `wrangler.cmd pages deploy`
+  - ⚠️ wrangler は **`.cmd` 付き**で呼ぶ（`wrangler.cmd`）＝ PowerShell の ExecutionPolicy 回避
+  - `public/` = `web/public` をルート＋ `scratch-gui/build` を `editor/` に配置（`.map`除外、`home.html`を`index.html`にもコピー）
+  - `functions/` = API（Pages Functions）
+- **構成図**:
+  ```
+  Cloudflare Pages (project: kaizou-scratch)
+  ├── /            → web/public（home/login/explore/mystuff…）
+  ├── /editor/     → エディタ（gui.js等、ブリッジ込み）
+  ├── /api/*       → Pages Functions（server.jsのAPIを移植）
+  ├── /projects/:id・/projects/:id/embed → 関数で静的HTMLを返す（クリーンURL罠の対策）
+  ├── D1 (kaizou-db) → users / projects(メタ) / fonts(メタ)
+  └── KV            → sb3本体・サムネpng・フォント実体（キー sb3: / thumb: / font:）
+  ```
+- **バックエンド移植のキモ**:
+  - `server.js`(Express) → `functions/api/{auth,projects,fonts}/*.js`(Workers)
+  - パスワード: bcrypt → **PBKDF2(Web Crypto)**（WorkersのCPU 10ms制限でbcryptは落ちる）
+  - セッション: express-session → **署名Cookie(HMAC-SHA256)**。秘密鍵は `wrangler.cmd pages secret put SESSION_SECRET`
+  - ストレージ: ファイル(`data/`) → **D1**(メタ) + **KV**(バイナリ)
+  - フロントのAPI呼び出しは全部相対パス `/api/...`＝**同一オリジンなのでフロント無改変でそのまま動いた**
+- **Cloudflare固有の罠（ハマった所・再発注意）**:
+  1. **クリーンURL自動リダイレクト**: Pagesは `/foo.html` を `/foo` に自動301/308する。
+     - `/projects/:id` を `_redirects` で `project.html` に書く → `/project.html`→`/project` に飛ばされ **idが消える(not found)**。→ `functions/projects/[id]/index.js` が `fetch('/project')` で静的HTMLを返す方式（URL保持）で解決。embedも同様に `functions/projects/[id]/embed.js`。
+     - `/editor/player.html` も308で `/editor/player` に飛び **ハッシュ(#sb3url)が不安定化**。→ `embed.html`/`project.html` から `.html`無しの `/editor/player` に直接リンクして解決。
+  2. **クリーンURL化で別の所が壊れる連鎖**: ブリッジの `isPlayerHtml` 判定が `/(^|\/)player\.html$/` だったので `/editor/player`(.html無し)で **false** になり「See inside非表示」も「ハッシュからの作品読込」も停止。→ 正規表現を `/(^|\/)player(\.html)?$/` に修正（`web/public/js/kaizou-editor-bridge.js` 12行目）。
+  3. **未ログイン/未共有の混同**: 保存直後に作品ページが not-found に見えるのは大抵 (a)Cookieが旧鍵 (b)未共有作品を他人/ログアウトで見てる、が原因。非公開作品はオーナー以外 "not shared" で正しく弾かれる仕様。
+  4. **キャッシュ301**: 旧デプロイの301がブラウザに焼き付くと修正後も古い挙動。`?v=2` 付与かシークレットで回避。
+- **ソース公開(AGPL §13)**: https://github.com/yamaguchitarou492-dot/kaizou-scratch-source （本体＋`cloudflare/`にFunctions。`data/`・秘密は除外）。ビルド版ミラー: github `kaizou-scratch`(Pages)。
+- ⚠️ メイン直下に `.gitignore` 追加済み（`data/`・`node_modules/`・`.session-secret` 等を除外）。
 
 ---
 

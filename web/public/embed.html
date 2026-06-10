@@ -16,7 +16,7 @@
     var pid = parts[1] || '';
     if (!pid) { document.body.textContent = 'プロジェクトが見つかりません'; return; }
     var sb3 = '/api/projects/' + encodeURIComponent(pid) + '/sb3';
-    location.replace('/editor/player.html?embed=1#' + encodeURIComponent(sb3));
+    location.replace('/editor/player?embed=1#' + encodeURIComponent(sb3));
 })();
 </script>
 </body>

@@ -33,7 +33,7 @@ async function init() {
         document.title = `${meta.title} — Kaizou-Scratch`;
 
         // Mount the player in clean embed mode (no "See inside"), pointed at our SB3.
-        document.getElementById('player').src = `/editor/player.html?embed=1#${encodeURIComponent('/api/projects/' + id + '/sb3')}`;
+        document.getElementById('player').src = `/editor/player?embed=1#${encodeURIComponent('/api/projects/' + id + '/sb3')}`;
 
         // Action buttons
         const actions = document.getElementById('actions');

@@ -9,7 +9,7 @@
     const SB3_MIME = 'application/x.scratch.sb3';
     const params = new URLSearchParams(location.search);
     const projectId = params.get('kaizou_project');
-    const isPlayerHtml = /(^|\/)player\.html$/.test(location.pathname);
+    const isPlayerHtml = /(^|\/)player(\.html)?$/.test(location.pathname);
     const isEmbed = params.get('embed') === '1';
 
     // Capture the project hash NOW, at script-parse time. The player's HashParserHOC
